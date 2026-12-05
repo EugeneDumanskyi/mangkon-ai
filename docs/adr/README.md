@@ -41,3 +41,4 @@ Header fields: **Status** (Proposed · Accepted · Superseded by ADR-xxxx · Ope
 | [0016](0016-streamed-file-limits.md) | Streamed files: deadline per unit of progress, staged commit | Accepted |
 | [0017](0017-paged-file-deadlines.md) | PDFs and images: deadline per page, 30 s per OCR page | Accepted |
 | [0018](0018-ocr-language-files.md) | OCR language files: English built in, others installed by the user | Accepted |
+| [0019](0019-time-links.md) | Time links: dated items in one table, window links found on read | Proposed |
