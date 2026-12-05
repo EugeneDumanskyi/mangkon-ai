@@ -9,7 +9,7 @@
 
 ## 1. How to read this file
 
-- **Epic** = a big area of the product (E01–E14).
+- **Epic** = a big area of the product (E01–E14; E15 is a post-v0.1 draft).
 - **User story** = one thing a user wants, written as "As a … I want … so that …".
 - **Acceptance criteria (AC)** = testable rules in Given / When / Then form. A story is done only when all its ACs pass.
 - Each story has a **Layer** (from brief §5) and a **Milestone** (from `06-roadmap.md`).
@@ -75,6 +75,7 @@ Non-technical users (lawyers, NGOs, most journalists) are v0.2+. They are not de
 | E12 | Entity detail | 2 | M7 |
 | E13 | LLM extraction: relations and events | 3 | M8, cut (2026-11-07), not in v0.1 |
 | E14 | Build, docs, demo corpus, responsible use | 1 | M0 / M2 / M4 / M5 / M9 |
+| E15 | Time links: dates, series, timeline | 1 (+ L3 for extracted events) | post-v0.1, draft (2026-12-05) |
 
 ### Core workflow → stories (brief §4)
 
@@ -1404,6 +1405,94 @@ As a technical user, I want one build command per OS, so that I can run the app 
 
 ---
 
+### E15 — Time links: dates, series, timeline (post-v0.1, draft)
+
+Today two sources connect only when they share the same value (an identifier or an entity). Many questions are about time instead: "what happened in the news in the days before this price drop?", "which emails were sent in the week of the transfer?". This epic adds dates and numeric series as first-class data, links by time window, and a timeline. Example corpus: daily BTC prices (CSV), news articles, and central-bank rate decisions over several years.
+
+Draft. Not in v0.1 (see §6, "Timeline view"). Builds on E04/E05 (identifiers, column mapping) and, for extracted events, on E13.
+
+---
+
+#### US-15.1 — Dates as typed mentions
+*Layer 1 · post-v0.1, draft*
+**AC1 — Date extraction**
+- **Given** a segment contains a date or date-time (`2022-03-16`, `16 March 2022`, `Mar 16, 2022 14:00 UTC`)
+- **When** identifier extraction runs
+- **Then** a `date` mention is stored with its normalized value (ISO 8601), precision (year, month, day, minute), and locator
+- ASSUMPTION: rule-based parser, no model; relative dates ("last Tuesday") are skipped, as in US-13.2 AC2.
+
+**AC2 — Source date**
+- **Given** a source has a known date of its own (email `Date:` header, file metadata, a mapped column)
+- **Then** the source carries it as its "source date", kept apart from dates mentioned in its text
+
+**AC3 — Ambiguous formats**
+- **Given** a date like `03/04/2022`
+- **Then** it is read with the project's date-order setting (day-first or month-first) and the setting is shown on the mention
+- ASSUMPTION: default from the project region (as for phone numbers in M4b).
+
+---
+
+#### US-15.2 — Numeric series as a source
+*Layer 1 · post-v0.1, draft*
+**AC1 — Map a series**
+- **Given** a CSV or JSON file with a date column and one or more number columns (e.g. date, open, high, low, close, volume)
+- **When** I map it as a "series" in column mapping (E05)
+- **Then** each row is stored as a dated point, not as text segments, and every point opens its exact row in the source viewer
+
+**AC2 — Notable changes**
+- **Given** a mapped series
+- **Then** the app marks notable changes as dated "moves": a change over N days of at least X% (or Z standard deviations), with direction and size
+- ASSUMPTION: N, X and Z are project settings with plain defaults (1 day, 5%, none); no forecasting, no indicators.
+
+**AC3 — Units and gaps**
+- **Then** the series keeps its unit and currency label as mapped; missing days are gaps, never filled in
+
+---
+
+#### US-15.3 — Links by time window
+*Layer 1 · post-v0.1, draft*
+**AC1 — Window links**
+- **Given** dated items (sources with a source date, date mentions, series moves, extracted events)
+- **When** I choose a window (for example ±3 days) on the connections screen
+- **Then** items from different sources that fall in the same window are shown as a "time" connection, with the gap in days
+
+**AC2 — Direction**
+- **Then** a time connection says which item came first ("news 2 days before the move"); it never says one caused the other
+- **And** the UI wording is "close in time", never "caused" or "impact"
+
+**AC3 — Combined with other links**
+- **Given** two items are close in time and also share an entity or identifier
+- **Then** the connection shows both reasons and sorts above time-only connections
+
+**AC4 — Scale**
+- **Given** a series with daily points over many years
+- **Then** only moves (AC2 of US-15.2) take part in time links, not every point
+- ASSUMPTION: otherwise every news item links to a price row and the screen is noise.
+
+---
+
+#### US-15.4 — Timeline view
+*Layer 1 · post-v0.1, draft*
+**AC1 — Lanes**
+- **When** I open the Timeline tab
+- **Then** it shows a date axis with one lane per series (as a line) and lanes for dated sources, date mentions, and events, each item opening its exact source location
+
+**AC2 — Filter and zoom**
+- **Then** I can zoom from years to days, filter lanes by file type, entity, or identifier, and pick an item to highlight everything within the current window
+
+**AC3 — Undated items**
+- **Then** items with no usable date are listed apart as "Date unknown", never placed on the axis by guess
+
+---
+
+#### US-15.5 — Extracted events on the timeline
+*Layer 3 · post-v0.1, draft, needs E13*
+**AC1 — Events**
+- **Given** dated events extracted under US-13.2 (e.g. "Fed raises rate by 0.25 pp", dated 2022-03-16)
+- **Then** they appear on the timeline and take part in time links like any other dated item, with their evidence span and confidence
+
+---
+
 ## 6. Out of scope for v0.1
 
 From brief §5 ("Moved to v0.2+") and `00-idea.md` §6.2:
@@ -1434,3 +1523,6 @@ ASSUMPTION (also out of v0.1, not stated in the brief): `.xlsx`, archives (`.zip
 | Q7 | Allow a forced local model on below-minimum machines? | Yes, hidden advanced setting with a warning. |
 | Q8 | Should the app encrypt project data at rest? | No. Rely on OS disk encryption; say so in README. |
 | Q9 | OCR languages beyond English in v0.1? | English by default; user can add Tesseract/ocrs language packs if the engine supports it. |
+| Q10 | E15: should a time link need a shared entity or identifier as well, or can time alone link two sources? | Time alone is allowed but sorts below combined links (US-15.3 AC3). |
+| Q11 | E15: are series moves enough, or do users need their own event rules (e.g. "close above X")? | Moves only in the first cut. |
+| Q12 | E15: time zones for dates without one? | Read in the project's time zone; shown on the mention. |

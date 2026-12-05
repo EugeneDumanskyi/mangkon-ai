@@ -463,3 +463,4 @@ Milestones as in `06-roadmap.md`.
 | [0016](adr/0016-streamed-file-limits.md) | Streamed files: deadline per unit of progress, staged commit | Accepted |
 | [0017](adr/0017-paged-file-deadlines.md) | PDFs and images: deadline per page, 30 s per OCR page | Accepted |
 | [0018](adr/0018-ocr-language-files.md) | OCR language files: English built in, others installed by the user | Accepted |
+| [0019](adr/0019-time-links.md) | Time links: dated items in one table, window links found on read | Proposed |
